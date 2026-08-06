@@ -1,6 +1,6 @@
 const { sql, poolPromise } = require('../../config/db');
 
-// GET /api/student/exam/:assessmentId - Fetch exam questions
+// GET /api/student/exam/:assessmentId - Fetch exam questions (answers hidden by the SP)
 const getExamQuestions = async (req, res) => {
   try {
     const { assessmentId } = req.params;
@@ -21,7 +21,9 @@ const getExamQuestions = async (req, res) => {
   }
 };
 
-// POST /api/student/submit - Submit student response & auto-grade
+// POST /api/student/submit - Submit a student response & auto-grade
+// Also triggers assessment lock on the first submission so professors
+// cannot alter questions after a student has started attempting.
 const submitResponse = async (req, res) => {
   try {
     const { assessment_id, student_name, roll_number, student_email, question_id, selected_option } = req.body;
@@ -36,6 +38,14 @@ const submitResponse = async (req, res) => {
       .input('question_id', sql.UniqueIdentifier, question_id)
       .input('selected_option', sql.VarChar(10), selected_option)
       .execute('quiz.usp_SubmitStudentResponse');
+
+    // Lock the assessment after the first real submission so professors
+    // cannot change questions mid-way through the exam window.
+    // usp_LockAssessment is idempotent — it's a no-op if already locked.
+    await pool
+      .request()
+      .input('assessment_id', sql.UniqueIdentifier, assessment_id)
+      .execute('quiz.usp_LockAssessment');
 
     return res.status(200).json({
       success: true,

@@ -20,6 +20,23 @@ const addQuestion = async (req, res) => {
 
     const pool = await poolPromise;
 
+    // Guard: refuse if the assessment already has student attempts (is_locked = 1)
+    // This prevents professors from changing questions after marking has begun
+    if (assessment_id) {
+      const lockCheck = await pool
+        .request()
+        .input('assessment_id', sql.UniqueIdentifier, assessment_id)
+        .execute('quiz.usp_CheckAssessmentLocked');
+
+      const lockRow = lockCheck.recordset[0];
+      if (lockRow && (lockRow.is_locked === true || lockRow.attempt_count > 0)) {
+        return res.status(423).json({
+          success: false,
+          message: 'This assessment is locked because students have already attempted it. Questions cannot be modified.',
+        });
+      }
+    }
+
     const result = await pool
       .request()
       .input('bank_id', sql.UniqueIdentifier, bank_id || null)

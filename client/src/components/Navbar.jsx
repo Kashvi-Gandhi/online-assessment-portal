@@ -65,9 +65,6 @@ const Navbar = () => {
               <Link to="/professor/dashboard" style={styles.link}>
                 Dashboard
               </Link>
-              <Link to="/professor/create" style={styles.link}>
-                New Assessment
-              </Link>
               <button onClick={handleLogout} style={styles.logoutButton}>
                 Logout
               </button>

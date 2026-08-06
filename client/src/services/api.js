@@ -29,10 +29,12 @@ export const fetchExamQuestions  = (assessmentId) => API.get(`/student/exam/${as
 export const submitStudentResponse = (responseData)  => API.post('/student/submit', responseData);
 
 // ─── Professor ─────────────────────────────────────────────────────────────────
-export const createAssessment          = (assessmentData) => API.post('/assessment/create', assessmentData);
-export const addQuestion               = (questionData)   => API.post('/question/add', questionData);
-export const getAssessmentResults      = (assessmentId)   => API.get(`/assessment/${assessmentId}/results`);
-export const getAssessmentsByProfessor = (professorId)    => API.get(`/professor/${professorId}/assessments`);
+export const createAssessment            = (data)         => API.post('/assessment/create', data);
+export const addQuestion                 = (data)         => API.post('/question/add', data);
+export const getAssessmentResults        = (assessmentId) => API.get(`/assessment/${assessmentId}/results`);
+export const getAssessmentsByProfessor   = (professorId)  => API.get(`/professor/${professorId}/assessments`);
+export const getQuestionBanksByProfessor = (professorId)  => API.get(`/professor/${professorId}/banks`);
+export const createQuestionBank          = (data)         => API.post('/question-bank/create', data);
 
 // ─── Admin ─────────────────────────────────────────────────────────────────────
 export const getSystemStats         = ()              => API.get('/admin/stats');
