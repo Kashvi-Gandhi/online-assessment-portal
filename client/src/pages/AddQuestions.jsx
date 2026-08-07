@@ -3,25 +3,25 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { addQuestion } from '../services/api';
 
 const DIFFICULTY_OPTIONS = ['easy', 'medium', 'hard'];
-const CORRECT_OPTIONS = [
-  { value: 'option_a', label: 'Option A' },
-  { value: 'option_b', label: 'Option B' },
-  { value: 'option_c', label: 'Option C' },
-  { value: 'option_d', label: 'Option D' },
+const QUESTION_TYPE_OPTIONS = [
+  { value: 'rating', label: 'Rating' },
+  { value: 'mcq_single', label: 'Single Choice' },
+  { value: 'mcq_multiple', label: 'Multiple Choice' },
+  { value: 'text_open', label: 'Open Text' },
+  { value: 'number', label: 'Number' },
 ];
 
 const initialFormState = {
   bankId: '',
   questionText: '',
-  questionType: 'mcq',
+  questionType: 'mcq_single',
   topic: '',
   difficulty: 'medium',
-  allocatedMarks: '',
+  isRequired: true,
   optionA: '',
   optionB: '',
   optionC: '',
   optionD: '',
-  correctOption: 'option_a',
 };
 
 const AddQuestions = () => {
@@ -54,16 +54,13 @@ const AddQuestions = () => {
       newErrors.topic = 'Topic is required';
     }
 
-    if (!formData.allocatedMarks || formData.allocatedMarks <= 0) {
-      newErrors.allocatedMarks = 'Marks must be greater than 0';
+    if (!formData.bankId.trim()) {
+      newErrors.bankId = 'Question bank is required';
     }
 
-    if (!formData.optionA.trim()) {
-      newErrors.optionA = 'Option A is required';
-    }
-
-    if (!formData.optionB.trim()) {
-      newErrors.optionB = 'Option B is required';
+    if (['mcq_single', 'mcq_multiple'].includes(formData.questionType)) {
+      if (!formData.optionA.trim()) newErrors.optionA = 'Option A is required';
+      if (!formData.optionB.trim()) newErrors.optionB = 'Option B is required';
     }
 
     setErrors(newErrors);
@@ -82,18 +79,16 @@ const AddQuestions = () => {
     try {
       const questionData = {
         assessment_id: assessmentId,
-        // bank_id is optional — send only if provided
-        ...(formData.bankId.trim() && { bank_id: formData.bankId }),
+        bank_id: formData.bankId.trim(),
         question_text: formData.questionText,
         question_type: formData.questionType,
         topic: formData.topic,
         difficulty: formData.difficulty,
-        allocated_marks: parseInt(formData.allocatedMarks, 10),
-        option_a: formData.optionA,
-        option_b: formData.optionB,
-        option_c: formData.optionC || null,
-        option_d: formData.optionD || null,
-        correct_option: formData.correctOption,
+        is_required: formData.isRequired ? 1 : 0,
+        option_a: ['mcq_single', 'mcq_multiple'].includes(formData.questionType) ? formData.optionA : null,
+        option_b: ['mcq_single', 'mcq_multiple'].includes(formData.questionType) ? formData.optionB : null,
+        option_c: ['mcq_single', 'mcq_multiple'].includes(formData.questionType) ? formData.optionC || null : null,
+        option_d: ['mcq_single', 'mcq_multiple'].includes(formData.questionType) ? formData.optionD || null : null,
       };
 
       await addQuestion(questionData);
@@ -160,7 +155,6 @@ const AddQuestions = () => {
               )}
             </div>
 
-            {/* Two-column row: Topic and Marks */}
             <div style={styles.twoColumn}>
               <div style={styles.formGroup}>
                 <label style={styles.label}>Topic</label>
@@ -170,145 +164,70 @@ const AddQuestions = () => {
                   value={formData.topic}
                   onChange={handleChange}
                   style={errors.topic ? { ...styles.input, ...styles.inputError } : styles.input}
-                  placeholder="e.g., Sorting Algorithms"
+                  placeholder="e.g., Product Experience"
                 />
-                {errors.topic && (
-                  <span style={styles.errorText}>{errors.topic}</span>
-                )}
+                {errors.topic && <span style={styles.errorText}>{errors.topic}</span>}
               </div>
 
               <div style={styles.formGroup}>
-                <label style={styles.label}>Marks</label>
-                <input
-                  type="number"
-                  name="allocatedMarks"
-                  value={formData.allocatedMarks}
-                  onChange={handleChange}
-                  style={errors.allocatedMarks ? { ...styles.input, ...styles.inputError } : styles.input}
-                  placeholder="e.g., 5"
-                  min="1"
-                />
-                {errors.allocatedMarks && (
-                  <span style={styles.errorText}>{errors.allocatedMarks}</span>
-                )}
+                <label style={styles.label}>Question Type</label>
+                <select name="questionType" value={formData.questionType} onChange={handleChange} style={styles.select}>
+                  {QUESTION_TYPE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            {/* Difficulty and Question Type */}
             <div style={styles.twoColumn}>
               <div style={styles.formGroup}>
                 <label style={styles.label}>Difficulty</label>
-                <select
-                  name="difficulty"
-                  value={formData.difficulty}
-                  onChange={handleChange}
-                  style={styles.select}
-                >
+                <select name="difficulty" value={formData.difficulty} onChange={handleChange} style={styles.select}>
                   {DIFFICULTY_OPTIONS.map((d) => (
-                    <option key={d} value={d}>
-                      {d.charAt(0).toUpperCase() + d.slice(1)}
-                    </option>
+                    <option key={d} value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</option>
                   ))}
                 </select>
               </div>
 
               <div style={styles.formGroup}>
-                <label style={styles.label}>Bank ID (Optional)</label>
-                <input
-                  type="text"
-                  name="bankId"
-                  value={formData.bankId}
-                  onChange={handleChange}
-                  style={styles.input}
-                  placeholder="Question bank ID"
-                />
+                <label style={styles.label}>Question Bank</label>
+                <input type="text" name="bankId" value={formData.bankId} onChange={handleChange} style={errors.bankId ? { ...styles.input, ...styles.inputError } : styles.input} placeholder="Question bank ID" />
+                {errors.bankId && <span style={styles.errorText}>{errors.bankId}</span>}
               </div>
             </div>
 
-            {/* Options */}
-            <div style={styles.optionsSection}>
-              <h3 style={styles.optionsTitle}>Answer Options</h3>
-
-              <div style={styles.twoColumn}>
-                {/* Option A */}
-                <div style={styles.formGroup}>
-                  <label style={styles.label}>Option A</label>
-                  <input
-                    type="text"
-                    name="optionA"
-                    value={formData.optionA}
-                    onChange={handleChange}
-                    style={errors.optionA ? { ...styles.input, ...styles.inputError } : styles.input}
-                    placeholder="Enter option A"
-                  />
-                  {errors.optionA && (
-                    <span style={styles.errorText}>{errors.optionA}</span>
-                  )}
-                </div>
-
-                {/* Option B */}
-                <div style={styles.formGroup}>
-                  <label style={styles.label}>Option B</label>
-                  <input
-                    type="text"
-                    name="optionB"
-                    value={formData.optionB}
-                    onChange={handleChange}
-                    style={errors.optionB ? { ...styles.input, ...styles.inputError } : styles.input}
-                    placeholder="Enter option B"
-                  />
-                  {errors.optionB && (
-                    <span style={styles.errorText}>{errors.optionB}</span>
-                  )}
-                </div>
-
-                {/* Option C */}
-                <div style={styles.formGroup}>
-                  <label style={styles.label}>Option C (Optional)</label>
-                  <input
-                    type="text"
-                    name="optionC"
-                    value={formData.optionC}
-                    onChange={handleChange}
-                    style={styles.input}
-                    placeholder="Enter option C"
-                  />
-                </div>
-
-                {/* Option D */}
-                <div style={styles.formGroup}>
-                  <label style={styles.label}>Option D (Optional)</label>
-                  <input
-                    type="text"
-                    name="optionD"
-                    value={formData.optionD}
-                    onChange={handleChange}
-                    style={styles.input}
-                    placeholder="Enter option D"
-                  />
-                </div>
-              </div>
-
-              {/* Correct Option Selector */}
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Correct Answer</label>
-                <div style={styles.correctOptionGroup}>
-                  {CORRECT_OPTIONS.map((opt) => (
-                    <label key={opt.value} style={styles.radioLabel}>
-                      <input
-                        type="radio"
-                        name="correctOption"
-                        value={opt.value}
-                        checked={formData.correctOption === opt.value}
-                        onChange={handleChange}
-                        style={{ marginRight: '0.4rem' }}
-                      />
-                      {opt.label}
-                    </label>
-                  ))}
-                </div>
-              </div>
+            <div style={styles.formGroup}>
+              <label style={styles.checkboxLabel}>
+                <input type="checkbox" checked={formData.isRequired} onChange={(e) => setFormData({ ...formData, isRequired: e.target.checked })} />
+                <span style={{ marginLeft: '0.5rem' }}>Mandatory Question</span>
+              </label>
             </div>
+
+            {['mcq_single', 'mcq_multiple'].includes(formData.questionType) ? (
+              <div style={styles.optionsSection}>
+                <h3 style={styles.optionsTitle}>Answer Options</h3>
+                <div style={styles.twoColumn}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Option A</label>
+                    <input type="text" name="optionA" value={formData.optionA} onChange={handleChange} style={errors.optionA ? { ...styles.input, ...styles.inputError } : styles.input} placeholder="Enter option A" />
+                    {errors.optionA && <span style={styles.errorText}>{errors.optionA}</span>}
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Option B</label>
+                    <input type="text" name="optionB" value={formData.optionB} onChange={handleChange} style={errors.optionB ? { ...styles.input, ...styles.inputError } : styles.input} placeholder="Enter option B" />
+                    {errors.optionB && <span style={styles.errorText}>{errors.optionB}</span>}
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Option C (Optional)</label>
+                    <input type="text" name="optionC" value={formData.optionC} onChange={handleChange} style={styles.input} placeholder="Enter option C" />
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Option D (Optional)</label>
+                    <input type="text" name="optionD" value={formData.optionD} onChange={handleChange} style={styles.input} placeholder="Enter option D" />
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
             {/* Submit Button */}
             <button
@@ -342,28 +261,19 @@ const AddQuestions = () => {
                     <span style={styles.questionItemNumber}>Q{q.displayNumber}</span>
                     <div style={styles.questionItemMeta}>
                       <span style={getDifficultyBadgeStyle(q.difficulty)}>{q.difficulty}</span>
-                      <span style={styles.marksBadge}>{q.allocated_marks} marks</span>
+                      <span style={styles.marksBadge}>{q.is_required ? 'Required' : 'Optional'}</span>
                     </div>
                   </div>
                   <p style={styles.questionItemText}>{q.question_text}</p>
                   <p style={styles.questionItemTopic}>📌 {q.topic}</p>
-                  <div style={styles.questionItemOptions}>
-                    {['option_a', 'option_b', 'option_c', 'option_d']
-                      .filter((k) => q[k])
-                      .map((k) => (
-                        <span
-                          key={k}
-                          style={
-                            q.correct_option === k
-                              ? { ...styles.optionTag, ...styles.optionTagCorrect }
-                              : styles.optionTag
-                          }
-                        >
-                          {k.split('_')[1].toUpperCase()}: {q[k]}
-                          {q.correct_option === k && ' ✓'}
-                        </span>
+                  <p style={styles.questionItemType}>Type: {q.question_type}</p>
+                  {q.question_type === 'mcq_single' || q.question_type === 'mcq_multiple' ? (
+                    <div style={styles.questionItemOptions}>
+                      {['option_a', 'option_b', 'option_c', 'option_d'].filter((k) => q[k]).map((k) => (
+                        <span key={k} style={styles.optionTag}>{k.split('_')[1].toUpperCase()}: {q[k]}</span>
                       ))}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -474,6 +384,13 @@ const styles = {
     gap: '0.4rem',
   },
   label: {
+    fontSize: '0.875rem',
+    fontWeight: '600',
+    color: '#334155',
+  },
+  checkboxLabel: {
+    display: 'flex',
+    alignItems: 'center',
     fontSize: '0.875rem',
     fontWeight: '600',
     color: '#334155',
@@ -618,6 +535,11 @@ const styles = {
   questionItemTopic: {
     fontSize: '0.8rem',
     color: '#64748B',
+    margin: '0 0 0.25rem 0',
+  },
+  questionItemType: {
+    fontSize: '0.8rem',
+    color: '#475569',
     margin: '0 0 0.75rem 0',
   },
   questionItemOptions: {

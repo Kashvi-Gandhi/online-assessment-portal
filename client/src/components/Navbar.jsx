@@ -38,13 +38,13 @@ const Navbar = () => {
         {/* Branding */}
         <Link to="/" style={styles.brand}>
           <span style={styles.brandIcon}>📝</span>
-          QuizPulse
+          SurveyPulse
         </Link>
 
         {/* Navigation Links */}
         <div style={styles.navLinks}>
-          <Link to="/student/start" style={styles.link}>
-            Student Portal
+          <Link to="/participant/start" style={styles.link}>
+            Participant Portal
           </Link>
 
           {/* Admin-specific links */}

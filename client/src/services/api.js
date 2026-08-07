@@ -21,20 +21,19 @@ API.interceptors.request.use((config) => {
 });
 
 // ─── Auth ──────────────────────────────────────────────────────────────────────
-// POST /auth/login  →  { role, token, user_id, login_id, full_name }
 export const loginUser = (credentials) => API.post('/auth/login', credentials);
 
-// ─── Student ───────────────────────────────────────────────────────────────────
-export const fetchExamQuestions  = (assessmentId) => API.get(`/student/exam/${assessmentId}`);
-export const submitStudentResponse = (responseData)  => API.post('/student/submit', responseData);
+// ─── Survey participant ───────────────────────────────────────────────────────
+export const fetchSurveyQuestions = (assessmentId) => API.get(`/question/survey/${assessmentId}`);
+export const submitParticipantResponse = (responseData) => API.post('/participant/submit', responseData);
 
-// ─── Professor ─────────────────────────────────────────────────────────────────
-export const createAssessment            = (data)         => API.post('/assessment/create', data);
-export const addQuestion                 = (data)         => API.post('/question/add', data);
-export const getAssessmentResults        = (assessmentId) => API.get(`/assessment/${assessmentId}/results`);
-export const getAssessmentsByProfessor   = (professorId)  => API.get(`/professor/${professorId}/assessments`);
-export const getQuestionBanksByProfessor = (professorId)  => API.get(`/professor/${professorId}/banks`);
-export const createQuestionBank          = (data)         => API.post('/question-bank/create', data);
+// ─── Survey creator ───────────────────────────────────────────────────────────
+export const createSurvey = (data) => API.post('/survey/create', data);
+export const addQuestion = (data) => API.post('/question/add', data);
+export const getSurveyAnalytics = (assessmentId) => API.get(`/analytics/survey/${assessmentId}`);
+export const getAssessmentsByProfessor = (professorId) => API.get(`/professor/${professorId}/assessments`);
+export const getQuestionBanksByProfessor = (professorId) => API.get(`/professor/${professorId}/banks`);
+export const createQuestionBank = (data) => API.post('/question-bank/create', data);
 
 // ─── Admin ─────────────────────────────────────────────────────────────────────
 export const getSystemStats         = ()              => API.get('/admin/stats');

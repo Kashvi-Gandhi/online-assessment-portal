@@ -3,40 +3,38 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminProtectedRoute from './components/AdminProtectedRoute';
-import StudentStart from './pages/StudentStart';
-import TakeExam from './pages/TakeExam';
+import ParticipantStart from './pages/ParticipantStart';
+import TakeSurvey from './pages/TakeSurvey';
 import ProfessorLogin from './pages/ProfessorLogin';
 import ProfessorDashboard from './pages/ProfessorDashboard';
-import CreateAssessment from './pages/CreateAssessment';
+import CreateSurvey from './pages/CreateSurvey';
 import AddQuestions from './pages/AddQuestions';
-import ResultsView from './pages/ResultsView';
+import SurveyAnalytics from './pages/SurveyAnalytics';
 import AdminDashboard from './pages/AdminDashboard';
 
 // Home landing page component
 const HomePage = () => (
   <div style={homeStyles.container}>
     <div style={homeStyles.hero}>
-      <h1 style={homeStyles.heroTitle}>Welcome to QuizPulse</h1>
+      <h1 style={homeStyles.heroTitle}>Welcome to SurveyPulse</h1>
       <p style={homeStyles.heroSubtitle}>
-        A clean and powerful online assessment system for students and professors.
+        A modern survey platform for collecting participant feedback and insights.
       </p>
       <div style={homeStyles.portalGrid}>
-        {/* Student Portal Card */}
-        <a href="/student/start" style={homeStyles.portalCard}>
-          <span style={homeStyles.portalIcon}>🎓</span>
-          <h2 style={homeStyles.portalTitle}>Student Portal</h2>
+        <a href="/participant/start" style={homeStyles.portalCard}>
+          <span style={homeStyles.portalIcon}>📝</span>
+          <h2 style={homeStyles.portalTitle}>Participant Portal</h2>
           <p style={homeStyles.portalDesc}>
-            Enter your details and start your assigned assessment.
+            Enter your details and share feedback for your assigned survey.
           </p>
-          <span style={homeStyles.portalLink}>Take an Exam →</span>
+          <span style={homeStyles.portalLink}>Take a Survey →</span>
         </a>
 
-        {/* Professor Portal Card */}
         <a href="/professor/login" style={{ ...homeStyles.portalCard, ...homeStyles.portalCardAlt }}>
           <span style={homeStyles.portalIcon}>🖊️</span>
-          <h2 style={homeStyles.portalTitle}>Professor Portal</h2>
+          <h2 style={homeStyles.portalTitle}>Creator Portal</h2>
           <p style={homeStyles.portalDesc}>
-            Sign in to create assessments, add questions, and view student results.
+            Sign in to create surveys, add questions, and review feedback analytics.
           </p>
           <span style={{ ...homeStyles.portalLink, ...homeStyles.portalLinkAlt }}>
             Sign In →
@@ -127,9 +125,8 @@ const App = () => {
         {/* Home */}
         <Route path="/" element={<HomePage />} />
 
-        {/* Student Routes */}
-        <Route path="/student/start" element={<StudentStart />} />
-        <Route path="/student/exam/:assessmentId" element={<TakeExam />} />
+        <Route path="/participant/start" element={<ParticipantStart />} />
+        <Route path="/participant/survey/:assessmentId" element={<TakeSurvey />} />
 
         {/* Professor Authentication */}
         <Route path="/professor/login" element={<ProfessorLogin />} />
@@ -147,7 +144,7 @@ const App = () => {
           path="/professor/create"
           element={
             <ProtectedRoute>
-              <CreateAssessment />
+              <CreateSurvey />
             </ProtectedRoute>
           }
         />
@@ -163,7 +160,7 @@ const App = () => {
           path="/professor/results/:assessmentId"
           element={
             <ProtectedRoute>
-              <ResultsView />
+              <SurveyAnalytics />
             </ProtectedRoute>
           }
         />
