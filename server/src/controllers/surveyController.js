@@ -1,4 +1,4 @@
-const sql = require('mssql');
+const { sql, poolPromise } = require('../../config/db');
 
 // 1. CREATE SURVEY
 exports.createSurvey = async (req, res) => {
@@ -9,9 +9,10 @@ exports.createSurvey = async (req, res) => {
             start_time, end_time, status 
         } = req.body;
 
-        const pool = await sql.connect();
+        const pool = await poolPromise;
+        const resolvedProfessorId = professor_id || req.user?.user_id || null;
         const result = await pool.request()
-            .input('professor_id', sql.UniqueIdentifier, professor_id)
+            .input('professor_id', sql.UniqueIdentifier, resolvedProfessorId)
             .input('title', sql.VarChar(255), title)
             .input('description', sql.NVarChar(sql.MAX), description || '')
             .input('subject_name', sql.VarChar(100), subject_name)
@@ -23,9 +24,11 @@ exports.createSurvey = async (req, res) => {
             .input('status', sql.VarChar(20), status || 'published')
             .execute('quiz.usp_CreateAssessment');
 
+        const createdId = result.recordset?.[0]?.assessment_id || result.recordset?.[0]?.new_assessment_id;
         return res.json({ 
             success: true, 
-            assessment_id: result.recordset[0].assessment_id 
+            assessment_id: createdId,
+            survey_id: createdId,
         });
 
     } catch (err) {

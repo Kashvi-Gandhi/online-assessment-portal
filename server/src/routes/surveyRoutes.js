@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const surveyController = require('../controllers/surveyController');
+const { verifyToken, requireRole } = require('../middleware/authMiddleware');
 
 // POST /api/survey/create - Create new survey
-router.post('/create', surveyController.createSurvey);
+router.post('/create', verifyToken, requireRole('professor'), surveyController.createSurvey);
 
 // GET /api/survey/all - List all surveys
 // If you have a list procedure/query in surveyController, hook it here

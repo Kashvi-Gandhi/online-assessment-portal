@@ -2,7 +2,7 @@ const { sql, poolPromise } = require('../../config/db');
 
 // DEV_MODE: true  → ignore professor_id param, return ALL assessments/banks
 // DEV_MODE: false → filter by professor_id (real auth required)
-const DEV_MODE = true;
+const DEV_MODE = false;
 
 // GET /api/professor/:professorId/assessments
 const getAssessmentsByProfessor = async (req, res) => {
@@ -19,14 +19,18 @@ const getAssessmentsByProfessor = async (req, res) => {
       });
     }
 
-    // --- REAL MODE (restore when auth is working) ---
+    // --- REAL MODE ---
     const { professorId } = req.params;
-    if (req.user.user_id !== professorId) {
-      return res.status(403).json({ success: false, message: 'You can only view your own assessments' });
+    const resolvedProfessorId = professorId || req.user?.user_id;
+    if (!resolvedProfessorId) {
+      return res.status(401).json({ success: false, message: 'You must be signed in to view your surveys' });
+    }
+    if (req.user?.user_id && resolvedProfessorId !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'You can only view your own surveys' });
     }
     const result = await pool
       .request()
-      .input('professor_id', sql.UniqueIdentifier, professorId)
+      .input('professor_id', sql.UniqueIdentifier, resolvedProfessorId)
       .execute('quiz.usp_GetAssessmentsByProfessor');
 
     return res.status(200).json({ success: true, assessments: result.recordset });
@@ -49,9 +53,16 @@ const getQuestionBanksByProfessor = async (req, res) => {
 
     // --- REAL MODE ---
     const { professorId } = req.params;
+    const resolvedProfessorId = professorId || req.user?.user_id;
+    if (!resolvedProfessorId) {
+      return res.status(401).json({ success: false, message: 'You must be signed in to view your question banks' });
+    }
+    if (req.user?.user_id && resolvedProfessorId !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'You can only view your own question banks' });
+    }
     const result = await pool
       .request()
-      .input('professor_id', sql.UniqueIdentifier, professorId)
+      .input('professor_id', sql.UniqueIdentifier, resolvedProfessorId)
       .execute('quiz.usp_GetQuestionBanksByProfessor');
 
     return res.status(200).json({ success: true, banks: result.recordset });

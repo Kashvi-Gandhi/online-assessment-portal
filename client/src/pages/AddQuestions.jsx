@@ -125,7 +125,7 @@ const AddQuestions = () => {
         <div>
           <h1 style={styles.pageTitle}>Add Questions</h1>
           <p style={styles.assessmentIdText}>
-            Assessment ID: <strong>{assessmentId}</strong>
+            Survey ID: <strong>{assessmentId}</strong>
           </p>
         </div>
         <button onClick={handleFinish} style={styles.finishButton}>
@@ -250,7 +250,7 @@ const AddQuestions = () => {
             <div style={styles.emptyState}>
               <p style={styles.emptyStateText}>No questions added yet</p>
               <p style={styles.emptyStateSubtext}>
-                Use the form to add questions to this assessment
+                Use the form to add questions to this survey
               </p>
             </div>
           ) : (

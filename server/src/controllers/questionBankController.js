@@ -1,6 +1,6 @@
 const { sql, poolPromise } = require('../../config/db');
 
-const DEV_MODE = true;
+const DEV_MODE = false;
 
 // POST /api/question-bank/create
 const createQuestionBank = async (req, res) => {
@@ -13,8 +13,7 @@ const createQuestionBank = async (req, res) => {
 
     const pool = await poolPromise;
 
-    // In dev mode pass NULL for professor_id to avoid FK constraint failures
-    const resolvedProfessorId = DEV_MODE ? null : professor_id;
+    const resolvedProfessorId = DEV_MODE ? null : (professor_id || req.user?.user_id || null);
 
     const result = await pool
       .request()

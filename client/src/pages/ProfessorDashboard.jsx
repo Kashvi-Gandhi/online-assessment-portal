@@ -35,7 +35,7 @@ const AddQuestionModal = ({ banks, onClose, onSuccess }) => {
     e.preventDefault();
     if (!form.question_text.trim()) { setError('Question text is required'); return; }
     if (!form.option_a.trim() || !form.option_b.trim()) { setError('Options A and B are required'); return; }
-    if (!form.bank_id && !form.assessment_id) { setError('Select a question bank or enter an assessment ID'); return; }
+    if (!form.bank_id && !form.assessment_id) { setError('Select a question bank or enter a survey ID'); return; }
 
     setSaving(true);
     try {
@@ -88,11 +88,11 @@ const AddQuestionModal = ({ banks, onClose, onSuccess }) => {
                 </select>
               </div>
               <div style={modal.formGroup}>
-                <label style={modal.label}>OR Assessment ID</label>
+                <label style={modal.label}>OR Survey ID</label>
                 <input
                   type="text" name="assessment_id" value={form.assessment_id}
                   onChange={handleChange} style={modal.input}
-                  placeholder="Paste assessment UUID"
+                  placeholder="Paste survey UUID"
                 />
               </div>
             </div>
@@ -178,7 +178,7 @@ const AddQuestionModal = ({ banks, onClose, onSuccess }) => {
 
 
 // ─── Add Question Bank Modal ──────────────────────────────────────────────────
-const AddBankModal = ({ onClose, onSuccess }) => {
+const AddBankModal = ({ onClose, onSuccess, professorId }) => {
   const [form, setForm] = useState({ title: '', subject_name: '', department: '', academic_year: '', description: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError]   = useState('');
@@ -196,7 +196,7 @@ const AddBankModal = ({ onClose, onSuccess }) => {
     }
     setSaving(true);
     try {
-      await createQuestionBank({ ...form, professor_id: null });
+      await createQuestionBank({ ...form, professor_id: professorId || null });
       onSuccess();
       onClose();
     } catch (err) {
@@ -253,11 +253,11 @@ const AddBankModal = ({ onClose, onSuccess }) => {
 const ProfessorDashboard = () => {
   const navigate = useNavigate();
 
-  const [assessments, setAssessments]     = useState([]);
+  const [surveys, setSurveys]             = useState([]);
   const [banks, setBanks]                 = useState([]);
   const [loading, setLoading]             = useState(true);
   const [professorInfo, setProfessorInfo] = useState(null);
-  const [activeTab, setActiveTab]         = useState('assessments');
+  const [activeTab, setActiveTab]         = useState('surveys');
   const [showAddQuestion, setShowAddQuestion] = useState(false);
   const [showAddBank, setShowAddBank]         = useState(false);
 
@@ -268,13 +268,13 @@ const ProfessorDashboard = () => {
         getAssessmentsByProfessor(pid),
         getQuestionBanksByProfessor(pid),
       ]);
-      const assData  = assRes.data?.assessments  || assRes.data?.results || [];
+      const surveyData = assRes.data?.assessments || assRes.data?.results || [];
       const bankData = banksRes.data?.banks || [];
-      setAssessments(Array.isArray(assData)  ? assData  : []);
+      setSurveys(Array.isArray(surveyData) ? surveyData : []);
       setBanks(Array.isArray(bankData) ? bankData : []);
     } catch (err) {
       console.error('Dashboard load error:', err);
-      setAssessments([]);
+      setSurveys([]);
       setBanks([]);
     } finally {
       setLoading(false);
@@ -286,7 +286,12 @@ const ProfessorDashboard = () => {
     if (!authData) { navigate('/professor/login'); return; }
     const professor = JSON.parse(authData);
     setProfessorInfo(professor);
-    load(professor.professor_id || 'dev');
+    const pid = professor.professor_id || professor.user_id || professor.id;
+    if (!pid) {
+      navigate('/professor/login');
+      return;
+    }
+    load(pid);
   }, [navigate, load]);
 
   const handleLogout = () => {
@@ -333,7 +338,7 @@ const ProfessorDashboard = () => {
         </div>
         <div style={s.headerActions}>
           <button onClick={() => navigate('/professor/create')} style={s.createBtn}>
-            + Create Assessment
+            + Create Survey
           </button>
           <button onClick={() => setShowAddQuestion(true)} style={s.addQBtn}>
             + Add Question
@@ -344,7 +349,7 @@ const ProfessorDashboard = () => {
       {/* Tabs */}
       <div style={s.tabBar}>
         {[
-          { key: 'assessments', label: `📋 Assessments (${assessments.length})` },
+          { key: 'surveys', label: `📋 Surveys (${surveys.length})` },
           { key: 'banks',       label: `🗂️ Question Banks (${banks.length})` },
         ].map(({ key, label }) => (
           <button key={key} onClick={() => setActiveTab(key)}
@@ -354,20 +359,20 @@ const ProfessorDashboard = () => {
         ))}
       </div>
 
-      {/* ── ASSESSMENTS TAB ── */}
-      {activeTab === 'assessments' && (
-        assessments.length === 0 ? (
+      {/* ── SURVEYS TAB ── */}
+      {activeTab === 'surveys' && (
+        surveys.length === 0 ? (
           <div style={s.emptyState}>
             <div style={s.emptyIcon}>📋</div>
-            <h3 style={s.emptyTitle}>No assessments yet</h3>
-            <p style={s.emptyText}>Create your first assessment to get started</p>
+            <h3 style={s.emptyTitle}>No surveys yet</h3>
+            <p style={s.emptyText}>Create your first survey to start collecting feedback</p>
             <button onClick={() => navigate('/professor/create')} style={s.emptyBtn}>
-              + Create Your First Assessment
+              + Create Your First Survey
             </button>
           </div>
         ) : (
           <div style={s.grid}>
-            {assessments.map((a) => {
+            {surveys.map((a) => {
               const id = a.assessment_id || a.id;
               return (
                 <div key={id} style={s.card}>
@@ -386,9 +391,8 @@ const ProfessorDashboard = () => {
                     </div>
                     <div style={s.metaRow}>
                       <span style={s.metaItem}>⏱️ {a.duration_minutes} min</span>
-                      <span style={s.metaItem}>✓ Pass: {a.pass_marks}</span>
                       {a.total_questions != null && <span style={s.metaItem}>❓ {a.total_questions} Qs</span>}
-                      {a.total_attempts  != null && <span style={s.metaItem}>🎓 {a.total_attempts} attempts</span>}
+                      {a.total_attempts  != null && <span style={s.metaItem}>🧾 {a.total_attempts} responses</span>}
                     </div>
                     <div style={s.timingBox}>
                       <span style={s.timingLabel}>STARTS</span>
@@ -471,6 +475,7 @@ const ProfessorDashboard = () => {
         <AddBankModal
           onClose={() => setShowAddBank(false)}
           onSuccess={() => load(pid)}
+          professorId={professorInfo?.professor_id || professorInfo?.user_id || professorInfo?.id}
         />
       )}
     </div>

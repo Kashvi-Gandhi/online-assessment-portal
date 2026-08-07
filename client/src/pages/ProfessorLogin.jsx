@@ -20,7 +20,7 @@ const ProfessorLogin = () => {
     if (error) setError('');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.login_id.trim()) {
@@ -28,65 +28,35 @@ const ProfessorLogin = () => {
       return;
     }
 
-    // ── DEV BYPASS ─────────────────────────────────────────────────────────────
-    // Authentication is disabled for UI development.
-    // Role is determined by whether the login_id starts with "admin" (case-insensitive).
-    // Any credentials are accepted — no password check, no backend call.
-    // TODO: Remove this block and restore the real loginUser() API call below
-    //       when the database is ready.
-    // ───────────────────────────────────────────────────────────────────────────
-    const isAdmin = formData.login_id.toLowerCase().startsWith('admin');
-    const role    = isAdmin ? 'admin' : 'professor';
-
-    // Use a fake token so the JWT interceptor in api.js still sends an
-    // Authorization header (backend middleware is also bypassed — see authMiddleware.js)
-    const mockToken  = 'dev-bypass-token';
-    const mockUserId = '00000000-0000-0000-0000-000000000001';
-
-    if (role === 'admin') {
-      sessionStorage.setItem('adminAuth', JSON.stringify({
-        token:         mockToken,
-        user_id:       mockUserId,
-        login_id:      formData.login_id,
-        full_name:     formData.login_id,
+    setSubmitting(true);
+    setError('');
+    try {
+      const response = await loginUser({ login_id: formData.login_id, password: formData.password });
+      const { role, token, user } = response.data;
+      const authPayload = {
+        token,
+        user_id: user?.user_id || user?.id,
+        login_id: user?.login_id || formData.login_id,
+        full_name: user?.full_name || formData.login_id,
         authenticated: true,
-      }));
-      navigate('/admin/dashboard');
-    } else {
-      sessionStorage.setItem('professorAuth', JSON.stringify({
-        token:         mockToken,
-        user_id:       mockUserId,
-        professor_id:  mockUserId,
-        login_id:      formData.login_id,
-        full_name:     formData.login_id,
-        authenticated: true,
-      }));
-      navigate('/professor/dashboard');
+        professor_id: user?.user_id || user?.id,
+      };
+
+      if (role === 'admin') {
+        sessionStorage.setItem('adminAuth', JSON.stringify(authPayload));
+        navigate('/admin/dashboard');
+      } else if (role === 'professor') {
+        sessionStorage.setItem('professorAuth', JSON.stringify(authPayload));
+        navigate('/professor/dashboard');
+      } else {
+        setError('Unknown account type. Contact your administrator.');
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message;
+      setError(err.response?.status === 401 ? msg || 'Invalid credentials' : 'Login failed. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-
-    // ── REAL AUTH (restore when DB is ready) ───────────────────────────────────
-    // setSubmitting(true);
-    // setError('');
-    // try {
-    //   const response = await loginUser({ login_id: formData.login_id, password: formData.password });
-    //   const { role, token, user_id, login_id, full_name } = response.data;
-    //   const authPayload = JSON.stringify({ token, user_id, login_id, full_name, authenticated: true });
-    //   if (role === 'admin') {
-    //     sessionStorage.setItem('adminAuth', authPayload);
-    //     navigate('/admin/dashboard');
-    //   } else if (role === 'professor') {
-    //     sessionStorage.setItem('professorAuth', JSON.stringify({ ...JSON.parse(authPayload), professor_id: user_id }));
-    //     navigate('/professor/dashboard');
-    //   } else {
-    //     setError('Unknown account type. Contact your administrator.');
-    //   }
-    // } catch (err) {
-    //   const msg = err.response?.data?.message;
-    //   setError(err.response?.status === 401 ? msg || 'Invalid credentials' : 'Login failed. Please try again.');
-    // } finally {
-    //   setSubmitting(false);
-    // }
-    // ───────────────────────────────────────────────────────────────────────────
   };
 
   return (
@@ -144,7 +114,7 @@ const ProfessorLogin = () => {
         </form>
 
         <p style={styles.hint}>
-          🛠️ Dev mode: any credentials work. Login ID starting with "admin" → Admin Dashboard. Anything else → Professor Dashboard.
+          Use your registered login ID and password to access your creator dashboard.
         </p>
       </div>
     </div>

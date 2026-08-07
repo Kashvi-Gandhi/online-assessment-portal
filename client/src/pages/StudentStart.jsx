@@ -26,7 +26,7 @@ const StudentStart = () => {
     const newErrors = {};
 
     if (!formData.assessmentId.trim()) {
-      newErrors.assessmentId = 'Assessment ID is required';
+      newErrors.assessmentId = 'Survey ID is required';
     }
 
     if (!formData.studentName.trim()) {
@@ -69,7 +69,7 @@ const StudentStart = () => {
     <div style={styles.container}>
       <div style={styles.card}>
         <div style={styles.header}>
-          <h1 style={styles.title}>Start Your Assessment</h1>
+          <h1 style={styles.title}>Start Your Survey</h1>
           <p style={styles.subtitle}>
             Enter your details below to begin the test
           </p>
@@ -78,14 +78,14 @@ const StudentStart = () => {
         <form onSubmit={handleSubmit} style={styles.form}>
           {/* Assessment ID */}
           <div style={styles.formGroup}>
-            <label style={styles.label}>Assessment ID</label>
+            <label style={styles.label}>Survey ID</label>
             <input
               type="text"
               name="assessmentId"
               value={formData.assessmentId}
               onChange={handleChange}
               style={errors.assessmentId ? { ...styles.input, ...styles.inputError } : styles.input}
-              placeholder="Enter assessment ID"
+              placeholder="Enter survey ID"
             />
             {errors.assessmentId && (
               <span style={styles.errorText}>{errors.assessmentId}</span>
@@ -142,7 +142,7 @@ const StudentStart = () => {
 
           {/* Submit Button */}
           <button type="submit" style={styles.submitButton}>
-            Start Assessment
+            Start Survey
           </button>
         </form>
       </div>

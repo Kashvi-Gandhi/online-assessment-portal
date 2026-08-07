@@ -5,6 +5,17 @@ import { createSurvey } from '../services/api';
 const CreateSurvey = () => {
   const navigate = useNavigate();
 
+  const getCurrentProfessorId = () => {
+    try {
+      const authData = sessionStorage.getItem('professorAuth');
+      if (!authData) return null;
+      const parsed = JSON.parse(authData);
+      return parsed.professor_id || parsed.user_id || null;
+    } catch {
+      return null;
+    }
+  };
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -61,7 +72,7 @@ const CreateSurvey = () => {
 
     try {
       const payload = {
-        professor_id: null,
+        professor_id: getCurrentProfessorId(),
         title: formData.title.trim(),
         description: formData.description.trim() || null,
         subject_name: formData.subjectName.trim(),
@@ -74,7 +85,10 @@ const CreateSurvey = () => {
       };
 
       const response = await createSurvey(payload);
-      const surveyId = response.data.assessment_id;
+      const surveyId = response.data.assessment_id || response.data.survey_id || response.data.new_assessment_id;
+      if (!surveyId) {
+        throw new Error('The server did not return a survey ID');
+      }
       navigate(`/professor/questions/${surveyId}`);
     } catch (err) {
       console.error('Error creating survey:', err);

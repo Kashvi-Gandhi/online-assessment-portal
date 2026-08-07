@@ -3,24 +3,22 @@ const jwt = require('jsonwebtoken');
 const JWT_SECRET = process.env.JWT_SECRET || 'quizpulse_dev_secret_change_in_production';
 
 // ── DEV BYPASS ────────────────────────────────────────────────────────────────
-// Auth middleware is disabled for UI development.
-// All protected routes are accessible without a real JWT.
-// TODO: Set DEV_BYPASS_AUTH=false in .env and restore real checks when DB is ready.
+// Disable only for local development if you explicitly want to bypass auth.
+// For this app we now require a real JWT and the login response carries the user identity.
 // ─────────────────────────────────────────────────────────────────────────────
-const DEV_BYPASS_AUTH = true;
+const DEV_BYPASS_AUTH = false;
 
 const verifyToken = (req, res, next) => {
   if (DEV_BYPASS_AUTH) {
-    // Inject a mock user so downstream controllers can read req.user without crashing
     req.user = {
       user_id:  '00000000-0000-0000-0000-000000000001',
       login_id: 'dev-user',
-      role:     'admin',
+      role:     'professor',
     };
     return next();
   }
 
-  // ── REAL JWT CHECK (restore when DB is ready) ──────────────────────────────
+  // ── REAL JWT CHECK ───────────────────────────────────────────────────────
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
 
