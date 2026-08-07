@@ -1,8 +1,16 @@
 const express = require('express');
 const router = express.Router();
-const { login } = require('../controllers/authController');
+const authController = require('../controllers/authController');
 
-// POST /api/auth/login — unified login for professors and admins
-router.post('/login', login);
+// Debug check (optional)
+if (!authController.login || !authController.registerProfessor) {
+    console.error('❌ Auth controller functions missing!', authController);
+}
+
+// POST /api/auth/login
+router.post('/login', authController.login);
+
+// POST /api/auth/register-professor
+router.post('/register-professor', authController.registerProfessor);
 
 module.exports = router;

@@ -1,35 +1,63 @@
 const sql = require('mssql');
-require('dotenv').config();
 
-const dbConfig = {
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  server: process.env.DB_SERVER,
-  database: process.env.DB_DATABASE,
-  port: parseInt(process.env.DB_PORT) || 1433,
-  options: {
-    encrypt: true, // Azure SQL requires encrypt to be TRUE
-    trustServerCertificate: false,
-  },
-  pool: {
-    max: 10,
-    min: 0,
-    idleTimeoutMillis: 30000,
-  },
+// 1. LOGIN
+exports.login = async (req, res) => {
+    try {
+        const { login_id, password } = req.body;
+
+        const pool = await sql.connect();
+        const result = await pool.request()
+            .input('login_id', sql.VarChar(255), login_id)
+            .execute('quiz.usp_Login');
+
+        if (result.recordset.length === 0) {
+            return res.status(401).json({ success: false, message: 'Invalid credentials or inactive user' });
+        }
+
+        const user = result.recordset[0];
+
+        // Direct Plain Text Comparison
+        if (user.password !== password) {
+            return res.status(401).json({ success: false, message: 'Invalid credentials' });
+        }
+
+        // Return user info (excluding password)
+        const { password: _, ...userData } = user;
+        return res.json({ success: true, user: userData });
+
+    } catch (err) {
+        console.error('Login error:', err);
+        return res.status(500).json({ success: false, message: 'Server error during login' });
+    }
 };
 
-const poolPromise = new sql.ConnectionPool(dbConfig)
-  .connect()
-  .then((pool) => {
-    console.log('✅ Connected successfully to Azure SQL Server (Database: ai_sample)');
-    return pool;
-  })
-  .catch((err) => {
-    console.error('❌ Database connection failed:', err);
-    process.exit(1);
-  });
+// 2. REGISTER PROFESSOR / CREATOR
+exports.registerProfessor = async (req, res) => {
+    try {
+        const { login_id, password, full_name, email } = req.body;
 
-module.exports = {
-  sql,
-  poolPromise,
+        const pool = await sql.connect();
+        const result = await pool.request()
+            .input('login_id', sql.VarChar(255), login_id)
+            .input('password', sql.NVarChar(255), password)
+            .input('full_name', sql.VarChar(255), full_name)
+            .input('email', sql.VarChar(255), email)
+            .execute('quiz.usp_RegisterProfessor');
+
+        const status = result.recordset[0].result;
+
+        if (status === 'DUPLICATE') {
+            return res.status(400).json({ success: false, message: 'Email already exists' });
+        }
+
+        return res.json({ 
+            success: true, 
+            message: 'Professor registered successfully',
+            user_id: result.recordset[0].new_user_id 
+        });
+
+    } catch (err) {
+        console.error('Register error:', err);
+        return res.status(500).json({ success: false, message: 'Server error during registration' });
+    }
 };

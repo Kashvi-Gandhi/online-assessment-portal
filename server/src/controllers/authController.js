@@ -1,66 +1,69 @@
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const { sql, poolPromise } = require('../../config/db');
+const sql = require('mssql');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'quizpulse_dev_secret_change_in_production';
-const JWT_EXPIRES_IN = '8h';
-
-// POST /api/auth/login
-// usp_Login returns: user_id, login_id, password_hash, role, is_active, full_name, email
+// 1. LOGIN
 const login = async (req, res) => {
-  try {
-    const { login_id, password } = req.body;
+    try {
+        const { login_id, password } = req.body;
 
-    if (!login_id || !password) {
-      return res.status(400).json({ success: false, message: 'login_id and password are required' });
+        const pool = await sql.connect();
+        const result = await pool.request()
+            .input('login_id', sql.VarChar(255), login_id)
+            .execute('quiz.usp_Login');
+
+        if (result.recordset.length === 0) {
+            return res.status(401).json({ success: false, message: 'Invalid credentials or inactive user' });
+        }
+
+        const user = result.recordset[0];
+
+        // Direct Plain Text Comparison
+        if (user.password !== password) {
+            return res.status(401).json({ success: false, message: 'Invalid credentials' });
+        }
+
+        // Return user info (excluding password)
+        const { password: _, ...userData } = user;
+        return res.json({ success: true, user: userData });
+
+    } catch (err) {
+        console.error('Login error:', err);
+        return res.status(500).json({ success: false, message: 'Server error during login' });
     }
-
-    const pool = await poolPromise;
-
-    const result = await pool
-      .request()
-      .input('login_id', sql.NVarChar(255), login_id)
-      .execute('quiz.usp_Login');
-
-    const user = result.recordset[0];
-
-    // No row = user not found or deactivated
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid credentials or account is deactivated',
-      });
-    }
-
-    // Verify password against stored bcrypt hash
-    const passwordValid = await bcrypt.compare(password, user.password_hash);
-    if (!passwordValid) {
-      return res.status(401).json({ success: false, message: 'Invalid credentials' });
-    }
-
-    // Issue JWT — role_name from usp_Login is aliased as 'role'
-    const token = jwt.sign(
-      {
-        user_id:  user.user_id,
-        login_id: user.login_id,
-        role:     user.role,      // 'professor' | 'admin'
-      },
-      JWT_SECRET,
-      { expiresIn: JWT_EXPIRES_IN }
-    );
-
-    return res.status(200).json({
-      success:   true,
-      token,
-      role:      user.role,
-      user_id:   user.user_id,
-      login_id:  user.login_id,
-      full_name: user.full_name || user.login_id,
-    });
-  } catch (error) {
-    console.error('Login error:', error);
-    return res.status(500).json({ success: false, message: 'Server error during login' });
-  }
 };
 
-module.exports = { login };
+// 2. REGISTER PROFESSOR / CREATOR
+const registerProfessor = async (req, res) => {
+    try {
+        const { login_id, password, full_name, email } = req.body;
+
+        const pool = await sql.connect();
+        const result = await pool.request()
+            .input('login_id', sql.VarChar(255), login_id)
+            .input('password', sql.NVarChar(255), password)
+            .input('full_name', sql.VarChar(255), full_name)
+            .input('email', sql.VarChar(255), email)
+            .execute('quiz.usp_RegisterProfessor');
+
+        const status = result.recordset[0].result;
+
+        if (status === 'DUPLICATE') {
+            return res.status(400).json({ success: false, message: 'Email already exists' });
+        }
+
+        return res.json({ 
+            success: true, 
+            message: 'Professor registered successfully',
+            user_id: result.recordset[0].new_user_id 
+        });
+
+    } catch (err) {
+        console.error('Register error:', err);
+        return res.status(500).json({ success: false, message: 'Server error during registration' });
+    }
+};
+
+// EXPORT BOTH FUNCTIONS
+module.exports = {
+    login,
+    registerProfessor
+};

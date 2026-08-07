@@ -1,43 +1,33 @@
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
-const { poolPromise } = require('./config/db');
-
-const studentRoutes    = require('./src/routes/studentRoutes');
-const assessmentRoutes = require('./src/routes/assessmentRoutes');
-const questionRoutes   = require('./src/routes/questionRoutes');
-const authRoutes       = require('./src/routes/authRoutes');
-const adminRoutes      = require('./src/routes/adminRoutes');
-const professorRoutes  = require('./src/routes/professorRoutes');
-const questionBankRoutes = require('./src/routes/questionBankRoutes');
 
 const app = express();
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Public routes (no auth required)
-app.use('/api/student',       studentRoutes);
-app.use('/api/assessment',    assessmentRoutes);
-app.use('/api/question',      questionRoutes);
-app.use('/api/question-bank', questionBankRoutes);
-app.use('/api/auth',          authRoutes);
+// Import Routes
+const authRoutes = require('./src/routes/authRoutes');
+const surveyRoutes = require('./src/routes/surveyRoutes');
+const questionRoutes = require('./src/routes/questionRoutes');
+const participantRoutes = require('./src/routes/participantRoutes');
+const analyticsRoutes = require('./src/routes/analyticsRoutes');
 
-// Protected routes (JWT required — middleware applied inside each router)
-app.use('/api/admin',      adminRoutes);
-app.use('/api/professor',  professorRoutes);
+// API Endpoints Mapping
+app.use('/api/auth', authRoutes);
+app.use('/api/survey', surveyRoutes);
+app.use('/api/question', questionRoutes);
+app.use('/api/participant', participantRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
-app.get('/', (req, res) => {
-  res.send('QuizPulse API is running ✅');
+// Health Check
+app.get('/api/health', (req, res) => {
+    res.json({ status: 'OK', message: 'Survey Portal API is running successfully' });
 });
 
 const PORT = process.env.PORT || 5000;
-
-app.listen(PORT, async () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-  try {
-    await poolPromise;
-  } catch (err) {
-    console.error('Failed to connect to database on startup.');
-  }
+app.listen(PORT, () => {
+    console.log(`🚀 Survey Portal Server running on port ${PORT}`);
 });
