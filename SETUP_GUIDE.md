@@ -391,3 +391,6 @@ If you encounter issues:
 2. Verify all SQL procedures ran successfully
 3. Check browser console and server logs for error messages
 4. Ensure both frontend and backend are running
+
+
+I need to change this from quiz to survey. 
